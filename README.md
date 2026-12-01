@@ -321,6 +321,7 @@ definitive, up-to-date list of what actually works.
 | `lpr_a_kontakt` | LPR3: kontaktoplysninger | event_from_person | Parent for `lpr_a_diagnose` / `lpr_a_procregistrering` |
 | `lpr_a_diagnose` | LPR3: diagnoseoplysning | expand_from_parent | Child of `lpr_a_kontakt` (join on `dw_ek_kontakt`). Under `constraints = "valid_diagnosis_sex_age"`, never assigns a diagnosis chapter impossible for the patient's sex/age (same rule as `lpr_diag`) |
 | `lpr_a_procregistrering` | LPR3: procedureregistreringer | expand_from_parent | Child of `lpr_a_kontakt` (join on `dw_ek_kontakt`) |
+| `smr` | Sygehusmedicinregisteret (hospital medication) | event_from_person | Held by Sundhedsdatastyrelsen. One row per medicine given or dispensed at a public hospital, from 15 May 2018. Person key `v_cpr`, mapped to `pnr`; `c_atc` drawn from the WHO ATC catalogue; `c_slettet` 0 or 1; dose 0 occurs |
 | `t_psyk_adm` | LPR psykiatri: administrative oplysninger | event_from_person | Parent for `t_psyk_diag` / `t_psyk_afl` / `t_psyk_opr` / `t_psyk_pas` / `t_psyk_pers` / `t_psyk_sksopr` / `t_psyk_sksube` / `t_psyk_ulyk` / `t_psyk_vente`; separate from `lpr_adm` |
 | `t_psyk_diag` | LPR psykiatri: diagnoser | expand_from_parent | Child of `t_psyk_adm`. Under `constraints = "valid_diagnosis_sex_age"`, never assigns a diagnosis chapter impossible for the patient's sex/age (same rule as `lpr_diag`) |
 | `t_psyk_sksopr` | LPR psykiatri: operationer | expand_from_parent | Child of `t_psyk_adm` (join on `recnum`). Psychiatric parallel to `lpr_sksopr` -- same SKS surgical-code kind |

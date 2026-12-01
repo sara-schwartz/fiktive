@@ -4,6 +4,18 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
+## SMR (hospital medication)
+
+* `smr` (Sygehusmedicinregisteret) now generates: one row per medicine given
+  or dispensed at a public hospital, with the columns of the registers-guide's
+  `smr.yaml` (Sundhedsdatastyrelsen's data declaration for SMR, June 2026).
+  `d_adm` is a datetime never before 15 May 2018, when reporting began;
+  `v_cpr` is a person in the population; `c_atc` is drawn from the WHO ATC
+  catalogue; `c_slettet` is 0 or 1; and dose 0 occurs, as it did before the
+  regions moved to reporting guide 2.0. The rate (1.5 per person), the 2%
+  deleted rows, the 5% dose 0 and the dose range are uncited, plausible-tier
+  choices. Existing seeds do not change: no shared code was touched.
+
 ## DRG tariff tables and FTBARN
 
 * `drg_sghforlob` (DRG hospital courses) and `drg_kontakter` (their contacts)
