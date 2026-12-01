@@ -45,7 +45,7 @@ load_sks_labels <- function() {
 draw_sks_dia_codes <- function(name, n, type, register_id, koen = NULL, age_years = NULL) {
   register_id <- as.character(register_id %||% "")
   # Contact-level action-diagnosis fields stay NA; child diagnosis tables sample.
-  if (!register_id %in% c("lpr_diag", "lpr_a_diagnose", "t_psyk_diag")) {
+  if (!register_id %in% c("lpr_diag", "lpr_a_diagnose", "t_psyk_diag", "uaf_diag")) {
     return(na_of_type(type %||% "character", n))
   }
   coerce_schema_type(

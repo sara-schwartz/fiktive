@@ -1,0 +1,15 @@
+test_that("uaf_adm and uaf_diag generate like lpr_adm and lpr_diag, and join on recnum", {
+  schema <- fixture_schema()
+  pop <- tiny_pop(schema, n = 60L, seed = 81)
+  from <- as.Date("2015-01-01")
+  to <- as.Date("2019-12-31")
+  adm <- suppressWarnings(generate_register("uaf_adm", pop, schema, from, to, seed = 81))
+  diag <- suppressWarnings(generate_register("uaf_diag", pop, schema, from, to, seed = 81))
+  expect_true(nrow(adm) > 0L)
+  expect_true(nrow(diag) > 0L)
+  expect_true(all(adm$pnr %in% pop$pnr))
+  # Every diagnosis belongs to a contact in uaf_adm, and has a code.
+  expect_true(all(diag$recnum %in% adm$recnum))
+  expect_false(any(is.na(diag$c_diag)))
+  expect_true(all(grepl("^D", diag$c_diag)))
+})

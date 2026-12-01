@@ -20,7 +20,9 @@
   # children below) -- same generic event-draw path as dod/cancer/mfr.
   "t_psyk_psykio", "t_psyk_udtilsgh", "lpr_foedsler", "lpr_udtilsgh"
 )
-.IMPLEMENTED_PARENTS <- c("lpr_adm", "lpr_a_kontakt", "t_psyk_adm")
+# uaf_adm: LPR2 somatic contacts still open when DST took its copy. Same
+# columns and shape as lpr_adm, so the same generator; uaf_diag is its child.
+.IMPLEMENTED_PARENTS <- c("lpr_adm", "lpr_a_kontakt", "t_psyk_adm", "uaf_adm")
 .IMPLEMENTED_EXPAND <- c(
   "lpr_diag", "lpr_sksopr", "lpr_sksube",
   "lpr_a_diagnose", "lpr_a_procregistrering",
@@ -32,7 +34,8 @@
   "lpr_afl", "lpr_bes", "lpr_opr", "lpr_pas", "lpr_ulyk", "lpr_vente",
   # t_psyk_adm's equivalent child tables.
   "t_psyk_afl", "t_psyk_opr", "t_psyk_pas", "t_psyk_pers",
-  "t_psyk_sksopr", "t_psyk_sksube", "t_psyk_ulyk", "t_psyk_vente"
+  "t_psyk_sksopr", "t_psyk_sksube", "t_psyk_ulyk", "t_psyk_vente",
+  "uaf_diag"
 )
 .IMPLEMENTED_HOUSEHOLD_YEAR <- c("faik")
 
@@ -483,6 +486,7 @@ lpr_parent_id <- function(register_id) {
     t_psyk_sksube = "t_psyk_adm",
     t_psyk_ulyk = "t_psyk_adm",
     t_psyk_vente = "t_psyk_adm",
+    uaf_diag = "uaf_adm",
     NULL
   )
 }

@@ -4,7 +4,7 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
-## Births and twins (existing seeds change)
+## Births, twins and open LPR2 contacts (existing seeds change)
 
 * `generate_background_population()` now makes twins: 20.9 twin deliveries
   per 1,000 deliveries (Denmark 2010, Heino et al. 2016, PLoS One
@@ -19,6 +19,8 @@ rather than a commit-by-commit history.
   one father. The age bands and the one-year gap are plausibility rules, not
   values from any delivery. `koen_barn` is still undocumented noise: DST
   does not document its coding.
+* `uaf_adm` and `uaf_diag` (LPR2 somatic contacts still open when DST took
+  its copy) now generate, with the same generator as `lpr_adm`/`lpr_diag`.
 * **Seeds:** the same seed now gives different data. `foed_dag` changes for
   about 2% of people (the second twin of each pair); `koen` and `familie_id`
   do not. Every register that uses `foed_dag` can shift slightly for those

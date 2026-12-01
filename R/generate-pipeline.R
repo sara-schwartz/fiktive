@@ -125,7 +125,7 @@ child_join_key <- function(parent_tbl, spec) {
 }
 
 child_event_counts <- function(register_id, n) {
-  if (register_id %in% c("lpr_diag", "lpr_a_diagnose")) {
+  if (register_id %in% c("lpr_diag", "lpr_a_diagnose", "uaf_diag")) {
     return(stats::rpois(n, 1.5))
   }
   stats::rpois(n, 0.6)
