@@ -253,6 +253,9 @@ derived_column <- function(id, rows, schema = NULL) {
     # MFR Levendefoedte: join_keys is cpr_barn; schema relationship names BEF
     # column `pnr` — map carefully, do not invent an mfr `pnr` column.
     cpr_barn = rows$pnr,
+    # Set by generate_mfr(): people in the population, so they join to bef.
+    cpr_moder = if ("cpr_moder" %in% names(rows)) rows$cpr_moder else NULL,
+    cpr_fader = if ("cpr_fader" %in% names(rows)) rows$cpr_fader else NULL,
     # Lab_dm_forsker: join_keys patient_cpr ← pop pnr (map carefully).
     patient_cpr = rows$pnr,
     # LABKA: join_keys is cpr ← pop pnr (map carefully, same pattern as the

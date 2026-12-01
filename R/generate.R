@@ -101,6 +101,9 @@ dispatch_generate_register <- function(register, spec, population, schema, from,
     if (register %in% .IMPLEMENTED_PARENTS) {
       return(generate_parent_contacts(population, schema, spec, from, to, seed))
     }
+    if (identical(register, "mfr")) {
+      return(generate_mfr(population, schema, spec, from, to, seed))
+    }
     if (register %in% .IMPLEMENTED_EVENTS) {
       return(generate_events(population, schema, spec, from, to, seed))
     }
@@ -246,6 +249,104 @@ generate_events <- function(population, schema, spec, from, to, seed) {
     rows$referencetid <- rows$event_date
     emit_schema_table(spec, rows, schema)
   })
+}
+
+# MFR Levendefoedte: one row per child, built from the population itself, so
+# that the child, the mother and the father all join to bef on pnr.
+#   - The children are the people born inside the window (clipped to MFR's
+#     1997-2018 coverage); foedselsdato is the child's own foed_dag.
+#   - Neighbouring pnrs with the same foed_dag are twins (see make_twins() in
+#     R/population.R): one delivery, one mother, one father.
+#   - Each delivery gets a mother: a woman in the population aged 15-49 on the
+#     day, with no delivery of her own in the year before. Women can have
+#     several deliveries, so parity and birth spacing can be derived.
+#   - Each delivery gets a father: a man in the population aged 15-64 on the day.
+# The age bands (15-49 is the usual "childbearing age" in fertility
+# statistics, 15-64 for fathers) and the one-year gap are plausibility rules,
+# not values from any delivery. Who is paired with whom is random: no
+# encoded family structure beyond "these children share a mother".
+.MFR_MOTHER_AGE <- c(15, 49)
+.MFR_FATHER_AGE <- c(15, 64)
+.MFR_MIN_GAP_DAYS <- 365L
+
+generate_mfr <- function(population, schema, spec, from, to, seed) {
+  pop <- validate_population(population)
+  from <- as_date1(from)
+  to <- as_date1(to)
+  if (is.na(from) || is.na(to) || to < from) {
+    stop("`from` must be a Date on or before `to`.", call. = FALSE)
+  }
+  win <- clip_requested_window(from, to, spec$coverage)
+  from <- win$from
+  to <- win$to
+  with_rng_seed(seed, {
+    if (!nrow(pop) || to < from) {
+      return(empty_from_spec(spec))
+    }
+    pop <- pop[order(pop$pnr), , drop = FALSE]
+    born <- which(pop$foed_dag >= from & pop$foed_dag <= to)
+    if (!length(born)) {
+      return(empty_from_spec(spec))
+    }
+    # A child whose pnr neighbour above has the same birth date is the second
+    # twin and joins that neighbour's delivery.
+    second_twin <- born > 1L & pop$foed_dag[pmax(born - 1L, 1L)] == pop$foed_dag[born]
+    delivery <- cumsum(!second_twin)
+    first_child <- born[!second_twin]
+    when <- pop$foed_dag[first_child]
+
+    women <- which(pop$koen == 2L)
+    men <- which(pop$koen == 1L)
+    last_birth <- rep(as.Date(NA), nrow(pop))
+    mother <- rep(NA_integer_, length(first_child))
+    father <- rep(NA_integer_, length(first_child))
+    # Deliveries in date order, so the one-year gap looks back in time.
+    for (d in order(when)) {
+      day <- when[[d]]
+      ok_mother <- function(i) {
+        age <- age_years(pop$foed_dag[i], day)
+        age >= .MFR_MOTHER_AGE[1] & age <= .MFR_MOTHER_AGE[2] &
+          (is.na(last_birth[i]) | as.integer(day - last_birth[i]) >= .MFR_MIN_GAP_DAYS)
+      }
+      ok_father <- function(i) {
+        age <- age_years(pop$foed_dag[i], day)
+        age >= .MFR_FATHER_AGE[1] & age <= .MFR_FATHER_AGE[2]
+      }
+      mother[[d]] <- draw_eligible(women, ok_mother)
+      father[[d]] <- draw_eligible(men, ok_father)
+      if (!is.na(mother[[d]])) {
+        last_birth[mother[[d]]] <- day
+      }
+    }
+
+    rows <- tibble::tibble(
+      pnr = pop$pnr[born],
+      foed_dag = pop$foed_dag[born],
+      koen = pop$koen[born],
+      event_date = pop$foed_dag[born],
+      cpr_moder = pop$pnr[mother[delivery]],
+      cpr_fader = pop$pnr[father[delivery]]
+    )
+    rows$referencetid <- rows$event_date
+    emit_schema_table(spec, rows, schema)
+  })
+}
+
+# Draws one candidate at random until `ok()` accepts one. Tries in batches so a
+# large population is not scanned in full for every delivery; gives NA when no
+# one in the population qualifies.
+draw_eligible <- function(candidates, ok, batch = 50L, max_tries = 20L) {
+  if (!length(candidates)) {
+    return(NA_integer_)
+  }
+  for (try in seq_len(max_tries)) {
+    pick <- candidates[sample.int(length(candidates), min(batch, length(candidates)))]
+    hit <- pick[ok(pick)]
+    if (length(hit)) {
+      return(hit[[1]])
+    }
+  }
+  NA_integer_
 }
 
 generate_household_year <- function(population, schema, spec, from, to, seed) {
