@@ -1,0 +1,523 @@
+# FTBARN - Fertilitet: børn. One of three "Fertilitet" datasets (with
+# FTFORAEL, FTNAEVN) that together cover 1973-2025 per DST's register
+# overview, filling the gap before mfr.yaml's own coverage starts in 1997.
+# Not named "MFR" anywhere, which is why earlier searches for pre-1997 MFR
+# data under that name came up empty; NCRR's own internal era label for this
+# period is "MFR1", but that is NCRR's naming, not DST's or
+# Sundhedsdatastyrelsen's.
+#
+# FTBARN explicitly incorporates Medical Birth Register content: its own
+# MFR_OPLYSNING column, and DST's change log for this register documents
+# weight/length values as brought into line with MFR data (see
+# Registerhistorik/FTBARN.html, October 2025 correction notes).
+#
+# DST's own variable-list page for this register gives only a short Danish
+# label per variable, no value/code definitions and no Format/Laengde -
+# thinner documentation than mfr_nyfoedte's, and matching mfr.yaml's own
+# situation exactly. No `code_system` is attached to most coded columns below
+# for that reason (mor_foed_adop and far_foed_adop are the exception, from
+# DST's TIMES pages): inventing a lookup neither DST nor any other source
+# confirms would be worse than leaving it undocumented. If a specific code's
+# meaning matters for real analysis, confirm it on real data with
+# `count()`/`table()`, or ask Sundhedsdatastyrelsen's Forskerservice.
+
+id: ftbarn
+name: "FTBARN - Fertilitet: børn"
+scope: dst
+reference_timing: event
+one_row_per: event_from_person
+description: >-
+  One row per child (live-born or stillborn), 1973-2025, including children
+  born abroad (FOED_ADOP codes 31 and 32 mark them).
+  Distinct from mfr_nyfoedte: this is a demography/population-statistics
+  register (parent linkage, adoption status, birth registration source),
+  not a clinical record of the birth itself - it carries only a handful of
+  clinical facts (weight, length, live/stillbirth) sourced from MFR.
+source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+coverage: {from: 1973, to: 2025}
+
+deprecated: false
+superseded_by: null
+
+join_keys: [PNR]
+relationships:
+  - to: bef
+    key: PNR
+    to_key: pnr
+    cardinality: many_to_one
+    provenance:
+      source_type: inferred
+      verified_on: 2026-09-12
+
+columns:
+  - id: pnr
+    name: PNR
+    label: {da: "Personnummer", en: "Personal identifier"}
+    type: character
+    role: join_key
+    key: true
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: name and Danish label only, no Format/Laengde."
+      type_inferred: true
+    reader_note: "The child's own personnummer."
+  - id: foed_dag
+    name: FOED_DAG
+    label: {da: "Fødselsdato", en: "Date of birth"}
+    type: date
+    role: date
+    key: true
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: foedaar
+    name: FOEDAAR
+    label: {da: null, en: "Year of birth"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: koen
+    name: KOEN
+    label: {da: "Køn", en: "Sex"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: >-
+      Not confirmed against either `koen` (DST's numeric 1/2/9) or `mfr_koen`
+      (SDS's letter K/M/Ukendt): DST's page for this register gives no value
+      definitions at all, so which encoding this register actually uses is
+      unverified. Check with `table()` on real data before assuming either.
+  - id: levende_eller_doedfoedt
+    name: LEVENDE_ELLER_DOEDFOEDT
+    label: {da: "Levende eller dødfødt barn", en: "Live birth or stillbirth"}
+    type: character
+    role: code
+    key: true
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: "Value codes not given by DST's page - see the register-level note on unconfirmed code values."
+  - id: flerfold
+    name: FLERFOLD
+    label: {da: null, en: "Multiple birth (single, twin, triplet, quadruplet)"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+    reader_note: >-
+      1 single, 2 twin, 3 triplet, 4 quadruplet (DST's TIMES page for
+      FLERFOLD, https://www.dst.dk/da/Statistik/dokumentation/Times/fertilitetsdatabasen/flerfold).
+      DST groups children as one multiple birth if they have the same mother
+      and birth dates less than 30 days apart (births in the MFR) or at most
+      one day apart (other births).
+  - id: vaegt_barn
+    name: VAEGT_BARN
+    label: {da: "Barnets fødselsvægt", en: "Birth weight in grams (from MFR)"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: >-
+        DST variable list. Register history (Registerhistorik/FTBARN.html)
+        documents this column as brought into line with MFR values as of
+        the October 2025 correction, and missing values as -1 - the same
+        sentinel mfr_nyfoedte.yaml's Vaegt_Barn uses.
+    reader_note: "-1 likely means not stated, matching mfr_nyfoedte's own Vaegt_Barn convention, per DST's October 2025 change note - not independently confirmed on this register's own variable-list page."
+  - id: laengde_barn
+    name: LAENGDE_BARN
+    label: {da: null, en: "Birth length in cm (from MFR)"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: mfr_oplysning
+    name: MFR_OPLYSNING
+    label: {da: "Oplysninger fra MFR", en: "Child found in the Medical Birth Register (MFR)"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: >-
+      The explicit link to the Medical Birth Register: this column is
+      Sundhedsdatastyrelsen's own confirmation that FTBARN draws medical
+      birth detail from MFR, not DST inventing an equivalent independently.
+      Exact meaning of its values is not documented on DST's page.
+  - id: foedreg_dk
+    name: FOEDREG_DK
+    label: {da: "Fødselsregistrering i Danmark", en: "Birth registered with a Danish authority code"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: foedreg_kode
+    name: FOEDREG_KODE
+    label: {da: "Kode for personens fødselsregistreringssted", en: "Birth registration authority code"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: foedte_population
+    name: FOEDTE_POPULATION
+    label: {da: null, en: "Population boundary relative to DST's births statistics"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: inddag
+    name: INDDAG
+    label: {da: "Barnets alder ved første registrering i CPR (dage)", en: "Child's age in days at first CPR registration"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: cprtjek
+    name: CPRTJEK
+    label: {da: "CPR-tjek", en: "CPR check"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: >-
+      Likely a CPR-number validity check, by name analogy to
+      mfr_er_cprnummer_gyldigt - not confirmed to share that code system's
+      values, since DST's page for this register defines neither.
+  - id: cprtype
+    name: CPRTYPE
+    label: {da: "CPR-type", en: "CPR type"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: mor1
+    name: MOR1
+    label: {da: "Tidligste mor", en: "Earliest registered mother"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: >-
+      The earliest mother registered for this child. MOR1 and MOR2 can
+      differ: CRS parental links are sometimes corrected or reassigned after
+      the fact (e.g. following a legal dispute or a data error), and this
+      register keeps both the original and the current answer rather than
+      silently overwriting one with the other.
+  - id: mor2
+    name: MOR2
+    label: {da: "Seneste mor", en: "Latest mother, if different from mor1"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: "The current/most recently registered mother. See MOR1's reader_note."
+  - id: mor_alder
+    name: MOR_ALDER
+    label: {da: "Moderens alder", en: "Mother's age"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: mor_alder_ult
+    name: MOR_ALDER_ULT
+    label: {da: "Moderens alder ultimo året", en: "Mother's age at the end of the year"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: mor_foed_adop
+    name: MOR_FOED_ADOP
+    label: {da: "Mors relation til barnet", en: "Mother's relation to the child (adoptive or other non-biological)"}
+    type: character
+    role: code
+    code_system: foed_adop
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/da/Statistik/dokumentation/Times/fertilitetsdatabasen/mor-foed-adop
+      source_type: dst_documentation
+      verified_on: 2026-11-23
+      verified_against: "DST TIMES page for the variable: description and value set read directly. Types are not published."
+      type_inferred: true
+    reader_note: >-
+      Whether the registers point to an adoptive or other non-biological relation
+      between mor1 and the child. Codes 21-23 are a presumed biological relation.
+      It is presumed, and the variable cannot be used to count adoptions. Code 14
+      is not an adoption: it marks a parent of the other sex than the column.
+      Unknown (99) for children born 2019-2023 in version 2, and other values by
+      mistake in version 1, so check `version`.
+  - id: mor_koen
+    name: MOR_KOEN
+    label: {da: null, en: "Mother's (mor1) sex"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: mor_vfra
+    name: MOR_VFRA
+    label: {da: null, en: "Date the current mother became the parent"}
+    type: character
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: m_kilde
+    name: M_KILDE
+    label: {da: "Kilde til mor1-oplysningen", en: "Source of the mor1 information"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: far1
+    name: FAR1
+    label: {da: "Tidligste far registreret", en: "Earliest registered father/co-mother"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+    reader_note: "The earliest father registered for this child. See MOR1's reader_note - same pattern, paternal side."
+  - id: far2
+    name: FAR2
+    label: {da: "Seneste far", en: "Latest father/co-mother, if different from far1"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: far_alder
+    name: FAR_ALDER
+    label: {da: "Fars alder", en: "Father's (far1) age on the child's birthday"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: far_alder_ult
+    name: FAR_ALDER_ULT
+    label: {da: null, en: "Father's (far1) age at the end of the birth year"}
+    type: numeric
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: far_foed_adop
+    name: FAR_FOED_ADOP
+    label: {da: "Fars relation til barnet", en: "Father's relation to the child (adoptive or other non-biological)"}
+    type: character
+    role: code
+    code_system: foed_adop
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/da/Statistik/dokumentation/Times/fertilitetsdatabasen/far-foed-adop
+      source_type: dst_documentation
+      verified_on: 2026-11-23
+      verified_against: "DST TIMES page for the variable: description and value set read directly. Types are not published."
+      type_inferred: true
+    reader_note: >-
+      Whether the registers point to an adoptive or other non-biological relation
+      between far1 and the child. Codes 21-23 are a presumed biological relation.
+      It is presumed, and the variable cannot be used to count adoptions. Code 14
+      is not an adoption: it marks a parent of the other sex than the column.
+      Unknown (99) for children born 2019-2023 in version 2, and other values by
+      mistake in version 1, so check `version`.
+  - id: far_koen
+    name: FAR_KOEN
+    label: {da: "Fars køn", en: "Father's (far1) sex"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: far_vfra
+    name: FAR_VFRA
+    label: {da: null, en: "Date the current father/co-mother became the parent"}
+    type: character
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list: no Danish label given beyond the variable name itself."
+      type_inferred: true
+  - id: f_kilde
+    name: F_KILDE
+    label: {da: "Kilde til far1-oplysningen", en: "Source of the far1 information"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: b_kilde
+    name: B_KILDE
+    label: {da: "Kilde til barnets oplysninger", en: "Source of the child's data"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: mdoed
+    name: MDOED
+    label: {da: "Markering af evt. død", en: "Death marker (stillborn, died in first year, survived first year, died later)"}
+    type: character
+    role: code
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+  - id: version
+    name: VERSION
+    label: {da: "Moduldata version", en: "Module data version"}
+    type: character
+    role: value
+    origin: dst
+    provenance:
+      source_url: https://www.dst.dk/extranet/ForskningVariabellister/FTBARN%20-%20Fertilitet%20-%20b%C3%B8rn.html
+      source_type: dst_variable_list
+      verified_on: 2026-09-12
+      verified_against: "DST variable list."
+      type_inferred: true
+
+reader_note: >-
+  DST's variable-list page for FTBARN gives a short Danish label for most
+  columns but no value/code definitions. A few columns are defined on DST's
+  TIMES pages instead: MOR_FOED_ADOP and FAR_FOED_ADOP (code system
+  foed_adop) and FLERFOLD (see its note). The other coded columns (KOEN,
+  LEVENDE_ELLER_DOEDFOEDT, CPRTJEK, CPRTYPE, the *_KILDE columns, and more)
+  are left without a `code_system`: an invented lookup would be actively
+  misleading. Confirm their values on real data before writing code that
+  filters or recodes on any of them.

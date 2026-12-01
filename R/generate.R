@@ -107,6 +107,9 @@ dispatch_generate_register <- function(register, spec, population, schema, from,
     if (identical(register, "mfr")) {
       return(generate_mfr(population, schema, spec, from, to, seed))
     }
+    if (identical(register, "ftbarn")) {
+      return(generate_ftbarn(population, schema, spec, from, to, seed))
+    }
     if (register %in% .IMPLEMENTED_EVENTS) {
       return(generate_events(population, schema, spec, from, to, seed))
     }
@@ -254,10 +257,12 @@ generate_events <- function(population, schema, spec, from, to, seed) {
   })
 }
 
-# MFR Levendefoedte: one row per child, built from the population itself, so
-# that the child, the mother and the father all join to bef on pnr.
-#   - The children are the people born inside the window (clipped to MFR's
-#     1997-2018 coverage); foedselsdato is the child's own foed_dag.
+# Mothers and fathers, for the registers that link a child to its parents (mfr,
+# ftbarn). Assigned once per child in the population, the same way for every
+# register, so mfr's cpr_moder and ftbarn's MOR1 name the same woman (for the
+# same population and seed).
+#   - Children: everyone born from .PARENT_LINKS_FROM, the earliest year a
+#     register with parent links covers (ftbarn, 1973).
 #   - Neighbouring pnrs with the same foed_dag are twins (see make_twins() in
 #     R/population.R): one delivery, one mother, one father.
 #   - Each delivery gets a mother: a woman in the population aged 15-49 on the
@@ -267,29 +272,20 @@ generate_events <- function(population, schema, spec, from, to, seed) {
 # The age bands (15-49 is the usual "childbearing age" in fertility
 # statistics, 15-64 for fathers) and the one-year gap are plausibility rules,
 # not values from any delivery. Who is paired with whom is random: no
-# encoded family structure beyond "these children share a mother".
-.MFR_MOTHER_AGE <- c(15, 49)
-.MFR_FATHER_AGE <- c(15, 64)
-.MFR_MIN_GAP_DAYS <- 365L
+# encoded family structure beyond "these children share a mother". A child
+# with no eligible parent in the population gets NA.
+.PARENT_LINKS_FROM <- as.Date("1973-01-01")
+.MOTHER_AGE <- c(15, 49)
+.FATHER_AGE <- c(15, 64)
+.MIN_GAP_DAYS <- 365L
 
-generate_mfr <- function(population, schema, spec, from, to, seed) {
-  pop <- validate_population(population)
-  from <- as_date1(from)
-  to <- as_date1(to)
-  if (is.na(from) || is.na(to) || to < from) {
-    stop("`from` must be a Date on or before `to`.", call. = FALSE)
-  }
-  win <- clip_requested_window(from, to, spec$coverage)
-  from <- win$from
-  to <- win$to
+# Returns one row per child: pnr, mother, father (pnr or NA).
+assign_parents <- function(pop, seed) {
   with_rng_seed(seed, {
-    if (!nrow(pop) || to < from) {
-      return(empty_from_spec(spec))
-    }
     pop <- pop[order(pop$pnr), , drop = FALSE]
-    born <- which(pop$foed_dag >= from & pop$foed_dag <= to)
+    born <- which(pop$foed_dag >= .PARENT_LINKS_FROM)
     if (!length(born)) {
-      return(empty_from_spec(spec))
+      return(tibble::tibble(pnr = character(), mother = character(), father = character()))
     }
     # A child whose pnr neighbour above has the same birth date is the second
     # twin and joins that neighbour's delivery.
@@ -308,12 +304,12 @@ generate_mfr <- function(population, schema, spec, from, to, seed) {
       day <- when[[d]]
       ok_mother <- function(i) {
         age <- age_years(pop$foed_dag[i], day)
-        age >= .MFR_MOTHER_AGE[1] & age <= .MFR_MOTHER_AGE[2] &
-          (is.na(last_birth[i]) | as.integer(day - last_birth[i]) >= .MFR_MIN_GAP_DAYS)
+        age >= .MOTHER_AGE[1] & age <= .MOTHER_AGE[2] &
+          (is.na(last_birth[i]) | as.integer(day - last_birth[i]) >= .MIN_GAP_DAYS)
       }
       ok_father <- function(i) {
         age <- age_years(pop$foed_dag[i], day)
-        age >= .MFR_FATHER_AGE[1] & age <= .MFR_FATHER_AGE[2]
+        age >= .FATHER_AGE[1] & age <= .FATHER_AGE[2]
       }
       mother[[d]] <- draw_eligible(women, ok_mother)
       father[[d]] <- draw_eligible(men, ok_father)
@@ -321,18 +317,95 @@ generate_mfr <- function(population, schema, spec, from, to, seed) {
         last_birth[mother[[d]]] <- day
       }
     }
-
-    rows <- tibble::tibble(
+    tibble::tibble(
       pnr = pop$pnr[born],
-      foed_dag = pop$foed_dag[born],
-      koen = pop$koen[born],
-      event_date = pop$foed_dag[born],
-      cpr_moder = pop$pnr[mother[delivery]],
-      cpr_fader = pop$pnr[father[delivery]]
+      mother = pop$pnr[mother[delivery]],
+      father = pop$pnr[father[delivery]]
     )
-    rows$referencetid <- rows$event_date
+  })
+}
+
+# The children born inside the window (clipped to the register's coverage),
+# with their parents from assign_parents(). NULL when there are none.
+children_with_parents <- function(population, spec, from, to, seed) {
+  pop <- validate_population(population)
+  from <- as_date1(from)
+  to <- as_date1(to)
+  if (is.na(from) || is.na(to) || to < from) {
+    stop("`from` must be a Date on or before `to`.", call. = FALSE)
+  }
+  win <- clip_requested_window(from, to, spec$coverage)
+  if (!nrow(pop) || win$to < win$from) {
+    return(NULL)
+  }
+  parents <- assign_parents(pop, seed)
+  kids <- pop[pop$foed_dag >= win$from & pop$foed_dag <= win$to, , drop = FALSE]
+  kids <- kids[order(kids$pnr), , drop = FALSE]
+  if (!nrow(kids)) {
+    return(NULL)
+  }
+  m <- match(kids$pnr, parents$pnr)
+  tibble::tibble(
+    pnr = kids$pnr,
+    foed_dag = kids$foed_dag,
+    koen = kids$koen,
+    event_date = kids$foed_dag,
+    referencetid = kids$foed_dag,
+    mother = parents$mother[m],
+    father = parents$father[m]
+  )
+}
+
+# MFR Levendefoedte: one row per child born inside the window, so the child,
+# the mother and the father all join to bef on pnr. foedselsdato is the
+# child's own foed_dag.
+generate_mfr <- function(population, schema, spec, from, to, seed) {
+  rows <- children_with_parents(population, spec, from, to, seed)
+  if (is.null(rows)) {
+    return(empty_from_spec(spec))
+  }
+  with_rng_seed(seed, {
+    rows$cpr_moder <- rows$mother
+    rows$cpr_fader <- rows$father
     emit_schema_table(spec, rows, schema)
   })
+}
+
+# FTBARN (Fertilitet - boern): one row per child born inside the window, with
+# the same parents as mfr. The register's column names are upper case, so the
+# person columns are set here rather than by derived_column(). The adoption
+# codes (MOR_FOED_ADOP, FAR_FOED_ADOP) are drawn from DST's code list like any
+# code column; they are not tied to who the parent is.
+generate_ftbarn <- function(population, schema, spec, from, to, seed) {
+  rows <- children_with_parents(population, spec, from, to, seed)
+  if (is.null(rows)) {
+    return(empty_from_spec(spec))
+  }
+  pop <- validate_population(population)
+  with_rng_seed(seed, {
+    tbl <- emit_schema_table(spec, rows, schema)
+    birth_of <- function(p) pop$foed_dag[match(p, pop$pnr)]
+    set <- function(col, value) {
+      if (col %in% names(tbl)) tbl[[col]] <<- coerce_schema_type(value, spec_col_type(spec, col))
+    }
+    set("PNR", rows$pnr)
+    set("FOED_DAG", rows$foed_dag)
+    set("FOEDAAR", lubridate::year(rows$foed_dag))
+    set("MOR1", rows$mother)
+    set("FAR1", rows$father)
+    set("MOR_ALDER", age_years(birth_of(rows$mother), rows$foed_dag))
+    set("FAR_ALDER", age_years(birth_of(rows$father), rows$foed_dag))
+    tbl
+  })
+}
+
+spec_col_type <- function(spec, name) {
+  for (col in spec$columns %||% list()) {
+    if (identical(as.character(col$name %||% col$id), name)) {
+      return(col$type %||% "character")
+    }
+  }
+  "character"
 }
 
 # Draws one candidate at random until `ok()` accepts one. Tries in batches so a

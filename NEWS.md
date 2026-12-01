@@ -4,6 +4,13 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
+## FTBARN (mfr changes again)
+
+* `ftbarn` (Fertilitet - boern) now generates: one row per child, with `MOR1`
+  and `FAR1` the same mother and father as `mfr`'s `cpr_moder` and
+  `cpr_fader`. Parents are now assigned once per child born from 1973, the
+  same way for both registers, so `mfr` changes again for a given seed.
+
 ## Births, twins and open LPR2 contacts (existing seeds change)
 
 * `generate_background_population()` now makes twins: 20.9 twin deliveries
