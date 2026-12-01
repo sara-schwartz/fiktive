@@ -4,8 +4,17 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
-## FTBARN (mfr changes again)
+## DRG tariff tables and FTBARN
 
+* `drg_sghforlob` (DRG hospital courses) and `drg_kontakter` (their contacts)
+  now generate. Each course gets a DRG group drawn from Sundhedsdatastyrelsen's
+  published tariff list "DRG-takster 2026" (916 groups, bundled as
+  `inst/extdata/drg-takster-2026.csv`, built by `data-raw/drg_tariffs.R`) and
+  that group's real tariff and trim point. Groups are drawn evenly, so the price
+  distribution is not Denmark's. Stays stay within the trim point (no long-stay
+  price), and `aktivitetsaar` is the year the course ended. Every contact in
+  `drg_kontakter` points to a course through `drgsghforlob_id`, when both are
+  generated with the same seed.
 * `ftbarn` (Fertilitet - boern) now generates: one row per child, with `MOR1`
   and `FAR1` the same mother and father as `mfr`'s `cpr_moder` and
   `cpr_fader`. Parents are now assigned once per child born from 1973, the
