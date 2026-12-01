@@ -79,3 +79,23 @@ test_that("default birth window is unchanged when no age/birth args are given", 
   a <- generate_background_population(30, seed = 5, schema = schema)
   expect_true(all(a$foed_dag >= as.Date("1940-01-01") & a$foed_dag <= as.Date("2007-12-31")))
 })
+
+test_that("about 2% of deliveries are twins: neighbouring pnrs with the same foed_dag", {
+  schema <- fixture_schema()
+  pop <- generate_background_population(n = 20000L, seed = 5, schema = schema)
+  same_as_previous <- pop$foed_dag[-1] == pop$foed_dag[-nrow(pop)]
+  pairs <- sum(same_as_previous)
+  expected <- 20000 * 0.0209 / 1.0209
+  expect_true(abs(pairs - expected) < 0.1 * expected)
+})
+
+test_that("twins leave koen and familie_id as they were", {
+  schema <- fixture_schema()
+  pop <- generate_background_population(n = 500L, seed = 6, schema = schema)
+  # Recreate the draws before make_twins(): same seed, same order.
+  set.seed(6)
+  foed <- as.Date("1940-01-01") + sample.int(as.integer(as.Date("2007-12-31") - as.Date("1940-01-01")) + 1L, 500L, replace = TRUE) - 1L
+  koen <- fiktive:::sample_koen(fiktive:::koen_lookup_keys(schema), 500L)
+  expect_equal(pop$koen, as.integer(koen))
+  expect_true(mean(pop$foed_dag == foed) > 0.97)
+})

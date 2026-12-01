@@ -13,6 +13,11 @@
 #' with person-grain registers (`bef`) generated from the same population,
 #' instead of each drawing its own independent, disconnected ids.
 #'
+#' About 2% of births are twins: two neighbouring `pnr`s with the same
+#' `foed_dag` (20.9 twin deliveries per 1,000, Denmark 2010, Heino et al.
+#' 2016, doi:10.1371/journal.pone.0149252). The MFR generator uses them as
+#' twin deliveries with one mother.
+#'
 #' @param n Number of people.
 #' @param seed Optional RNG seed. Restored on exit.
 #' @param schema Schema from [load_registers_schema()]. Required: `koen` is sampled from `code-systems/koen.yaml`. `NULL` is a SCHEMA GAP.
@@ -69,13 +74,38 @@ generate_background_population <- function(n, seed = NULL, schema = NULL,
     foed_dag <- birth_from + sample.int(span + 1L, n, replace = TRUE) - 1L
     koen_keys <- koen_lookup_keys(schema)
     koen <- as.integer(sample_koen(koen_keys, n))
+    familie_id <- assign_familie_ids(n)
+    # Drawn last, so koen and familie_id are the same as before twins existed.
+    foed_dag <- make_twins(foed_dag)
     tibble::tibble(
       pnr = pnr,
       foed_dag = as.Date(foed_dag),
       koen = koen,
-      familie_id = assign_familie_ids(n)
+      familie_id = familie_id
     )
   })
+}
+
+# Twins: a share of the people get the same birth date as the person with the
+# pnr just before theirs. Two neighbouring pnrs with the same foed_dag are one
+# twin delivery; that is how the MFR generator (generate_mfr()) finds them.
+# Rate: 20.9 twin deliveries per 1,000 deliveries in Denmark in 2010 (Heino et
+# al. 2016, PLoS One 11(3):e0149252, doi:10.1371/journal.pone.0149252,
+# Table 1). Triplets (0.1 per 1,000 there) are left out.
+# With D deliveries and a twin share p, there are D * (1 + p) people and
+# D * p pairs, so the number of pairs is n * p / (1 + p).
+.TWIN_DELIVERY_SHARE <- 20.9 / 1000
+
+make_twins <- function(foed_dag) {
+  n <- length(foed_dag)
+  n_pairs <- round(n * .TWIN_DELIVERY_SHARE / (1 + .TWIN_DELIVERY_SHARE))
+  if (n < 2L || n_pairs < 1L) {
+    return(foed_dag)
+  }
+  # Pairs are (1, 2), (3, 4), ...: never overlapping, so no one is in two pairs.
+  first <- 2L * sample.int(n %/% 2L, n_pairs) - 1L
+  foed_dag[first + 1L] <- foed_dag[first]
+  foed_dag
 }
 
 # Groups n people into households, structural noise only (see

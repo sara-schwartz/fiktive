@@ -53,4 +53,9 @@ meaning, e.g. no encoded "these two are spouses"). It exists so a
 household-grain register (\code{faik}) shares real, joinable household ids
 with person-grain registers (\code{bef}) generated from the same population,
 instead of each drawing its own independent, disconnected ids.
+
+About 2\% of births are twins: two neighbouring \code{pnr}s with the same
+\code{foed_dag} (20.9 twin deliveries per 1,000, Denmark 2010, Heino et al.
+2016, doi:10.1371/journal.pone.0149252). The MFR generator uses them as
+twin deliveries with one mother.
 }

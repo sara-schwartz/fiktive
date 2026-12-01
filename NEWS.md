@@ -4,6 +4,17 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
+## Twins (existing seeds change)
+
+* `generate_background_population()` now makes twins: 20.9 twin deliveries
+  per 1,000 deliveries (Denmark 2010, Heino et al. 2016, PLoS One
+  11(3):e0149252, doi:10.1371/journal.pone.0149252, Table 1). A twin pair is
+  two neighbouring `pnr`s with the same `foed_dag`. Triplets are left out.
+* **Seeds:** the same seed now gives different data. `foed_dag` changes for
+  about 2% of people (the second twin of each pair); `koen` and `familie_id`
+  do not. Every register that uses `foed_dag` can shift slightly for those
+  people.
+
 ## Core generation
 
 * `generate_register()` / `generate_registers()` generate fictitious data
