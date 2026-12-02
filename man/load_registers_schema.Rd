@@ -8,7 +8,7 @@ load_registers_schema(source = NULL)
 }
 \arguments{
 \item{source}{Schema root for the DST/registers-guide half only. The
-default loads the live GitHub \code{steno-aarhus/registers-guide} schema
+default loads the live GitHub \code{register-guide/registers-guide} schema
 directory (\verb{registers/}, \verb{code-systems/}, \verb{families/}). Pass a local
 directory that contains \verb{registers/} for offline use. Either way, the
 bundled DCH/DCH-NG registers are still merged in.}
@@ -34,7 +34,7 @@ argument only selects the DST/registers-guide half). This is fiktive's
 own data, not registers-guide's: variable name, type, and Danish/English
 label only (per KKH/DCH's data-sharing approval), shipped inside the
 installed package at \code{system.file("extdata/dch-schema", package = "fiktive")}, never fetched from or written to
-\code{steno-aarhus/registers-guide}. Register ids (\code{dch}, \code{dchng}) are
+\code{register-guide/registers-guide}. Register ids (\code{dch}, \code{dchng}) are
 distinct from any DST register id. Each column carries a \code{dataset}
 field recording which of the ~27 real underlying SAS datasets it came
 from (both cohorts were originally delivered as many separate tables,

@@ -59,7 +59,7 @@ rather than a commit-by-commit history.
 * `generate_register()` / `generate_registers()` generate fictitious data
   for real Danish administrative registers (BEF, LPR, LMDB, MFR, cancer,
   deaths, migrations, labs, ...), driven entirely by the
-  [registers-guide](https://github.com/steno-aarhus/registers-guide)
+  [registers-guide](https://github.com/register-guide/registers-guide)
   schema -- no hardcoded column lists.
 * `generate_background_population()` creates the shared population
   (`pnr`, `foed_dag`, `koen`, `familie_id`) that every register call joins

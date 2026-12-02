@@ -94,7 +94,7 @@ dates); see `?generate_background_population` for both styles.
 ## What registers can I generate?
 
 Anything Statistics Denmark actually has a register for, as long as
-[`registers-guide`](https://github.com/steno-aarhus/registers-guide) (the
+[`registers-guide`](https://github.com/register-guide/registers-guide) (the
 project fiktive reads its rulebook from) has documented its columns. See the
 full, current list at the bottom of this page:
 **[Available registers](#available-registers)**.
@@ -213,7 +213,7 @@ A couple of things worth knowing:
 
 fiktive doesn't invent what a Danish register looks like. It reads the
 column layouts live from
-[`steno-aarhus/registers-guide`](https://github.com/steno-aarhus/registers-guide),
+[`register-guide/registers-guide`](https://github.com/register-guide/registers-guide),
 a project that documents the real DST register structures. That means:
 
 - The schema can be updated any time, without a new fiktive release.

@@ -11,7 +11,7 @@ schema_gap <- function(what, needed) {
   stop("SCHEMA GAP: ", what, " Needed: ", needed, call. = FALSE)
 }
 
-.schema_repo <- "steno-aarhus/registers-guide"
+.schema_repo <- "register-guide/registers-guide"
 .schema_subdir <- "schema"
 
 #' Load the registers-guide schema
@@ -29,7 +29,7 @@ schema_gap <- function(what, needed) {
 #' label only (per KKH/DCH's data-sharing approval), shipped inside the
 #' installed package at `system.file("extdata/dch-schema", package =
 #' "fiktive")`, never fetched from or written to
-#' `steno-aarhus/registers-guide`. Register ids (`dch`, `dchng`) are
+#' `register-guide/registers-guide`. Register ids (`dch`, `dchng`) are
 #' distinct from any DST register id. Each column carries a `dataset`
 #' field recording which of the ~27 real underlying SAS datasets it came
 #' from (both cohorts were originally delivered as many separate tables,
@@ -38,7 +38,7 @@ schema_gap <- function(what, needed) {
 #' register -- no separate function).
 #'
 #' @param source Schema root for the DST/registers-guide half only. The
-#'   default loads the live GitHub `steno-aarhus/registers-guide` schema
+#'   default loads the live GitHub `register-guide/registers-guide` schema
 #'   directory (`registers/`, `code-systems/`, `families/`). Pass a local
 #'   directory that contains `registers/` for offline use. Either way, the
 #'   bundled DCH/DCH-NG registers are still merged in.
