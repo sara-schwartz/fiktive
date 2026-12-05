@@ -239,9 +239,9 @@ generate_events <- function(population, schema, spec, from, to, seed) {
       return(empty_from_spec(spec))
     }
     n_people <- nrow(pop)
-    n_ev <- event_counts(spec$id, n_people)
     lo <- pmax(pop$foed_dag, from)
     hi <- rep(to, n_people)
+    n_ev <- event_counts(spec$id, n_people, years_in_window(lo, hi))
     pieces <- vector("list", n_people)
     for (i in seq_len(n_people)) {
       k <- n_ev[[i]]
@@ -486,12 +486,28 @@ generate_household_year <- function(population, schema, spec, from, to, seed) {
   })
 }
 
-event_counts <- function(register_id, n) {
+# Years each person can have events in, from `lo` (birth or window start) to
+# `hi` (window end); 0 for someone born after the window.
+years_in_window <- function(lo, hi) {
+  pmax(as.numeric(hi - lo) + 1, 0) / 365.25
+}
+
+# Prescriptions per person per year in LMDB. Source: Statistics Denmark's
+# statbank table MEDI1 ("Koeb af receptpligtig medicin"), whole country, all
+# ages, all medicine types, 2024: 1012.8 prescriptions per 100 citizens. One
+# rate for every age, sex and year: in MEDI1 it runs from about 2 (ages 0-17)
+# to about 22 (60 and over) per year, so ages are not realistic.
+.LMDB_PER_PERSON_YEAR <- 10
+
+# Number of events per person. `years` is each person's time in the window, in
+# years; only lmdb uses it. The other registers draw a count per person for the
+# whole window, whatever its length (plausible-tier, uncited).
+event_counts <- function(register_id, n, years = rep(1, n)) {
   if (identical(register_id, "dod")) {
     return(stats::rbinom(n, 1L, 0.3))
   }
   if (identical(register_id, "lmdb")) {
-    return(stats::rpois(n, 1.5))
+    return(stats::rpois(n, .LMDB_PER_PERSON_YEAR * years))
   }
   if (identical(register_id, "cancer")) {
     # Tumours per person (incident cancers); empty tables remain valid.

@@ -52,6 +52,21 @@ test_that("lmdb events join pnr, ATC WHO-form, cpr_kom/cpr_reg character+kom/reg
   }
 })
 
+test_that("lmdb rows follow person-years (about 10 a year), not a fixed count per person", {
+  # Before, every person got rpois(1.5) prescriptions whatever the window, so a
+  # 30-year cohort had about as many as a 1-year one.
+  skip_if_not_installed("codeCollection")
+  counts <- event_counts("lmdb", 2000L, years = rep(3, 2000L))
+  expect_equal(mean(counts), 30, tolerance = 0.05)
+  expect_equal(event_counts("lmdb", 3L, years = c(0, 0, 0)), c(0L, 0L, 0L))
+
+  schema <- fixture_schema()
+  pop <- tiny_pop(schema, n = 40L, seed = 3)
+  one <- generate_register("lmdb", pop, schema, as.Date("2010-01-01"), as.Date("2010-12-31"), seed = 41)
+  three <- generate_register("lmdb", pop, schema, from, to, seed = 41)
+  expect_gt(nrow(three), 2 * nrow(one))
+})
+
 test_that("vnds uses indud_kode lookup, not mixed with successors, empty is valid", {
   schema <- fixture_schema()
   pop <- tiny_pop(schema, n = 40L, seed = 4)

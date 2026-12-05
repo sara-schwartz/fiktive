@@ -15,7 +15,7 @@
 # drawn evenly like every code list in fiktive.
 #
 # Uncited, plausible-tier choices: 1.5 administrations per person over the
-# window (the same rate fiktive uses for LMDB), 2% deleted rows, 5% dose 0,
+# window, 2% deleted rows, 5% dose 0,
 # and doses spread evenly on a log scale from 0.1 to 1000. No published source
 # gives any of these for SMR.
 

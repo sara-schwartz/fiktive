@@ -4,6 +4,18 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
+## LMDB: prescriptions per person-year
+
+* Breaking: `lmdb` now gives each person about 10 prescriptions per year in
+  the window (Poisson, mean 10 x years from birth or window start to window
+  end). Before, everyone got 1.5 in total whatever the window, so a cohort
+  followed for 30 years had almost no prescriptions in any given year. The
+  rate is from Statistics Denmark's statbank table MEDI1: 1012.8
+  prescriptions per 100 citizens in 2024, whole country, all ages. It is the
+  same for every age, sex and year.
+* Existing seeds give different `lmdb` data, and far more rows over long
+  windows.
+
 ## ICD-8 before 1994
 
 * LPR2 diagnoses and `dodsaars` causes of death before 1994 can now be
