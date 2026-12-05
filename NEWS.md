@@ -4,6 +4,23 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
+## ICD-8 before 1994
+
+* LPR2 diagnoses and `dodsaars` causes of death before 1994 can now be
+  generated. The guide's schema describes Sundhedsdatastyrelsen's ICD-8 list
+  (`SGDklass_ICD8.txt`) as `values_from.kind: fixed_width`, and the new
+  `load_fixed_width_code_system()` reads it. As with the DST csv lists it is
+  opt-in: set `options(fiktive.fetch_icd8 = TRUE)` to download it, or point
+  `fiktive.icd8` at a copy. Without it, years before 1994 still stop with a
+  `SCHEMA GAP`. Codes are drawn evenly among the versions valid on each row's
+  date, so a code that changed meaning (07000 in 1987) or came later (44692,
+  Kawasaki, from 1981) is right for its year. Rows dated before the list starts
+  (April 1971; `dodsaars` runs from 1970) are NA with a warning. Existing seeds
+  do not change: these years stopped with an error before.
+* Known limitation: child diagnosis rows take their date from the contact's
+  `d_inddto`, so a contact admitted in 1993 and discharged in 1994 gets ICD-8.
+  Sundhedsdatastyrelsen ties the change to the discharge date.
+
 ## SMR (hospital medication)
 
 * `smr` (Sygehusmedicinregisteret) now generates: one row per medicine given

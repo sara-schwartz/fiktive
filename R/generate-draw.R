@@ -347,6 +347,32 @@ draw_from_code_system <- function(cs_id, col, n, schema, register_id, type, role
       cs$lookup <- fetched
     }
   }
+  # values_from.kind = "fixed_width" (icd8): the schema describes a published
+  # file with validity dates per code version. Codes are drawn for each row's
+  # date, so this returns here; without the file it is a SCHEMA GAP that says
+  # how to opt in, as for csv catalogues.
+  if (identical(as.character(cs$values_from$kind %||% ""), "fixed_width")) {
+    catalogue <- tryCatch(
+      load_fixed_width_code_system(cs_id, cs$values_from),
+      error = function(e) NULL
+    )
+    if (is.null(catalogue)) {
+      schema_gap(
+        sprintf(paste(
+          "code system '%s' for column '%s' has values_from.kind=fixed_width with no",
+          "loadable codes. The schema records a public file (%s) as the source,",
+          "but fiktive never downloads it on its own."
+        ), cs_id, name, as.character(cs$values_from$url %||% "(no url in schema)")),
+        sprintf(paste(
+          "option fiktive.fetch_%s = TRUE (or env FIKTIVE_FETCH_%s = \"true\")",
+          "to download and cache it; or option fiktive.%s / env FIKTIVE_%s",
+          "pointing at a downloaded copy. See load_fixed_width_code_system()."
+        ), cs_id, toupper(cs_id), cs_id, toupper(cs_id))
+      )
+    }
+    return(coerce_schema_type(sample_fixed_width_codes(catalogue, n, when, cs_id), type))
+  }
+
   honour_values_from_or_gap(cs, cs_id, name)
 
   # kind:none must not use invented fixture lookups as SoT (hfaudd soft-warn).
