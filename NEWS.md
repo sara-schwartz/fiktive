@@ -4,7 +4,7 @@ fiktive has not been released yet (no version bump past this placeholder,
 no tag). This first entry describes what the package can do as of now,
 rather than a commit-by-commit history.
 
-## LMDB: prescriptions per person-year
+## LMDB and LPR: events per person-year
 
 * Breaking: `lmdb` now gives each person about 10 prescriptions per year in
   the window (Poisson, mean 10 x years from birth or window start to window
@@ -13,8 +13,17 @@ rather than a commit-by-commit history.
   rate is from Statistics Denmark's statbank table MEDI1: 1012.8
   prescriptions per 100 citizens in 2024, whole country, all ages. It is the
   same for every age, sex and year.
-* Existing seeds give different `lmdb` data, and far more rows over long
-  windows.
+* Breaking: hospital contacts work the same way. `lpr_adm` gets 2.0 contacts
+  per person-year, `t_psyk_adm` 0.2 and `lpr_a_kontakt` 2.2, from Statistics
+  Denmark's statbank table SBR04 (hospital stays per person in the
+  population, 2024). Before, everyone got 1.2 contacts in total. Their child
+  tables (`lpr_diag`, `t_psyk_diag`, `lpr_a_diagnose` ...) follow. Up to the
+  end of 1994, when LPR2 held admissions only, `lpr_adm` gets 0.19 per
+  person-year: 982,188 admissions (statbank table UD3) in a population of
+  5,196,641 (BEFOLK1) in 1994. `uaf_adm` has no source and keeps 1.2 per
+  person over the window.
+* Existing seeds give different `lmdb`, LPR and psychiatric data, and far more
+  rows over long windows.
 
 ## ICD-8 before 1994
 

@@ -22,6 +22,30 @@ schema_without_borger_koen <- function(schema) {
   schema
 }
 
+test_that("lpr_adm contacts follow person-years (about 2 a year), not a fixed count per person", {
+  # Before, every person got rpois(1.2) contacts whatever the window, so a long
+  # window diluted the contacts in any one year.
+  schema <- fixture_schema()
+  pop <- tiny_pop(schema, n = 200L, seed = 11)
+  one <- generate_register("lpr_adm", pop, schema, as.Date("2010-01-01"), as.Date("2010-12-31"), seed = 1)
+  three <- generate_register("lpr_adm", pop, schema, lpr2_from, lpr2_to, seed = 1)
+  born <- sum(pop$foed_dag <= as.Date("2010-01-01"))
+  expect_equal(nrow(one) / born, 2, tolerance = 0.25)
+  expect_gt(nrow(three), 2 * nrow(one))
+})
+
+test_that("lpr_adm has admissions only before 1995: about 0.19 per person-year, not 2", {
+  schema <- fixture_schema()
+  pop <- tiny_pop(schema, n = 400L, seed = 11)
+  start <- as.Date("1990-01-01")
+  adm <- generate_register("lpr_adm", pop, schema, start, as.Date("1994-12-31"), seed = 1)
+  person_years <- sum(pmax(as.numeric(as.Date("1994-12-31") - pmax(pop$foed_dag, start)) + 1, 0)) / 365.25
+  expect_equal(nrow(adm) / person_years, 0.19, tolerance = 0.25)
+  # A window across the cut: contacts before 1995 are far fewer per year.
+  both <- generate_register("lpr_adm", pop, schema, as.Date("1993-01-01"), as.Date("1996-12-31"), seed = 1)
+  expect_lt(sum(both$d_inddto < as.Date("1995-01-01")), sum(both$d_inddto >= as.Date("1995-01-01")) / 4)
+})
+
 test_that("lpr_adm recnum is unique and reproducible at the same seed", {
   schema <- fixture_schema()
   pop <- tiny_pop(schema, n = 40L, seed = 11)

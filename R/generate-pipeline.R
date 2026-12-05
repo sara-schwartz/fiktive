@@ -1,5 +1,24 @@
 # Parent contact + expand-from-parent pipelines (loaded with generate.R).
 
+# Hospital contacts per person per year. Source: Statistics Denmark's statbank
+# table SBR04 ("Sygehusbenyttelse i befolkningen"), 2024, all ages, both sexes,
+# key figure "Ophold per person": 2.0 somatic, 0.2 psychiatric, 2.2 either.
+# The denominator is the whole population: SBR03 shows at least 8.4 million
+# stays among 3.0 million people with any stay, more than 2.2 per patient.
+# Simplifications: a DST "ophold" joins contacts less than four hours apart,
+# so real LPR has somewhat more contacts; the rate is the same for every age,
+# sex and year. uaf_adm (outpatient courses still open) has no such source and
+# keeps 1.2 per person over the whole window.
+.CONTACTS_PER_PERSON_YEAR <- c(lpr_adm = 2.0, t_psyk_adm = 0.2, lpr_a_kontakt = 2.2)
+
+# Before 1995 LPR2 held admissions only (outpatient and emergency contacts
+# from 1995), so lpr_adm uses the admission rate up to the end of 1994.
+# Source: Statistics Denmark's statbank tables UD3 (admissions, whole country)
+# and BEFOLK1 (population on 1 January): 982,188 admissions and 5,196,641
+# people in 1994 (1991: 955,736 and 5,146,469), about 0.19 per person-year.
+.LPR2_ADMISSIONS_ONLY_UNTIL <- as.Date("1994-12-31")
+.LPR2_ADMISSIONS_PER_PERSON_YEAR <- 0.19
+
 generate_parent_contacts <- function(population, schema, spec, from, to, seed) {
   pop <- validate_population(population)
   from <- as_date1(from)
@@ -15,25 +34,26 @@ generate_parent_contacts <- function(population, schema, spec, from, to, seed) {
       return(empty_from_spec(spec))
     }
     n_people <- nrow(pop)
-    n_ev <- stats::rpois(n_people, 1.2)
     lo <- pmax(pop$foed_dag, from)
     hi <- rep(to, n_people)
-    pieces <- vector("list", n_people)
-    for (i in seq_len(n_people)) {
-      k <- n_ev[[i]]
-      if (k < 1L || lo[[i]] > hi[[i]]) {
-        next
-      }
-      span <- as.integer(hi[[i]] - lo[[i]])
-      event_date <- lo[[i]] + sample.int(span + 1L, k, replace = TRUE) - 1L
-      pieces[[i]] <- tibble::tibble(
-        pnr = pop$pnr[[i]],
-        foed_dag = pop$foed_dag[[i]],
-        koen = pop$koen[[i]],
-        event_date = as.Date(event_date)
+    rate <- .CONTACTS_PER_PERSON_YEAR[spec$id]
+    if (is.na(rate)) {
+      rows <- contact_rows(pop, lo, hi, stats::rpois(n_people, 1.2))
+    } else if (identical(spec$id, "lpr_adm")) {
+      # Two periods: admissions only up to 1994, all contacts from 1995.
+      cut <- .LPR2_ADMISSIONS_ONLY_UNTIL
+      early_hi <- pmin(hi, cut)
+      late_lo <- pmax(lo, cut + 1L)
+      early <- stats::rpois(n_people, .LPR2_ADMISSIONS_PER_PERSON_YEAR * years_in_window(lo, early_hi))
+      late <- stats::rpois(n_people, rate * years_in_window(late_lo, hi))
+      rows <- dplyr::bind_rows(
+        contact_rows(pop, lo, early_hi, early),
+        contact_rows(pop, late_lo, hi, late)
       )
+      rows <- rows[order(rows$pnr, rows$event_date), , drop = FALSE]
+    } else {
+      rows <- contact_rows(pop, lo, hi, stats::rpois(n_people, rate * years_in_window(lo, hi)))
     }
-    rows <- dplyr::bind_rows(pieces)
     if (!nrow(rows)) {
       return(empty_from_spec(spec))
     }
@@ -55,6 +75,27 @@ generate_parent_contacts <- function(population, schema, spec, from, to, seed) {
     }
     emit_schema_table(spec, rows, schema)
   })
+}
+
+# One row per contact: person i gets n_ev[i] dates drawn evenly in
+# [lo[i], hi[i]] (none when lo[i] > hi[i]).
+contact_rows <- function(pop, lo, hi, n_ev) {
+  pieces <- vector("list", nrow(pop))
+  for (i in seq_len(nrow(pop))) {
+    k <- n_ev[[i]]
+    if (k < 1L || lo[[i]] > hi[[i]]) {
+      next
+    }
+    span <- as.integer(hi[[i]] - lo[[i]])
+    event_date <- lo[[i]] + sample.int(span + 1L, k, replace = TRUE) - 1L
+    pieces[[i]] <- tibble::tibble(
+      pnr = pop$pnr[[i]],
+      foed_dag = pop$foed_dag[[i]],
+      koen = pop$koen[[i]],
+      event_date = as.Date(event_date)
+    )
+  }
+  dplyr::bind_rows(pieces)
 }
 
 generate_expand_from_parent <- function(population, schema, spec, from, to, seed) {
